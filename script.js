@@ -2535,7 +2535,6 @@ newContentInput.placeholder =
 
       const response = await fetch(SCRIPT_URL, {
   method: "POST",
-  credentials: "include",
   headers: {
     "Content-Type": "text/plain;charset=utf-8"
   },
