@@ -113,9 +113,9 @@ document.addEventListener("DOMContentLoaded", function () {
   // 집주인 정보 구글 스프레드시트 저장
   // =========================
 
-   const SCRIPT_URL =
-    "https://script.google.com/macros/s/AKfycbwU2KN_lvqC5cGHnHDlx09KnAUHm4GMfkjxJ2ztruonZiqtf2XufRpj8W6W1C-JUcPS/exec";
-
+  const SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbyFkDB7iLKuk2uAMfPdHnU0HXEFbjXRxjKVFm4rMW8H77QcyTwgoea2W7IMKvj5jLo50w/exec";
+   
   // =========================
   // 집주인 목록 불러오기
   // =========================
