@@ -714,24 +714,14 @@ deleteButton.addEventListener("click", async function () {
  deleteButton.textContent = "⏳";
 
   try {
-    const response = await fetch(SCRIPT_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
-      body: JSON.stringify({
-        action: "deleteOwner",
-        rowNumber: rowNumber
-      })
-    });
-
-    const result = await response.json();
-
-    if (!result.success) {
-      throw new Error(
-        result.message || "삭제에 실패했습니다."
-      );
-    }
+   await fetch(SCRIPT_URL, {
+  method: "POST",
+  mode: "no-cors",
+  headers: {
+    "Content-Type": "text/plain;charset=utf-8"
+  },
+  body: JSON.stringify(data)
+});
 
     alert(result.message || "삭제되었습니다.");
     loadOwnerList();
