@@ -1844,14 +1844,14 @@ memoInput.id = "editOwnerMemo";
           photo: photoData
         };
 
-        const response = await fetch(SCRIPT_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: JSON.stringify(data)
-        });
-
+       const response = await fetch(SCRIPT_URL, {
+  method: "POST",
+  credentials: "include",
+  headers: {
+    "Content-Type": "text/plain;charset=utf-8"
+  },
+  body: JSON.stringify(data)
+});
         const result = await response.json();
 
         if (!result.success) {
