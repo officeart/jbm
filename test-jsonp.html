@@ -64,26 +64,18 @@
 
     let activeScript = null;
     let activeTimer = null;
-    let activeCallbackName = null;
 
     function runDiagnostic() {
       if (activeTimer) clearTimeout(activeTimer);
       if (activeScript) activeScript.remove();
-      if (activeCallbackName) {
-        try { delete window[activeCallbackName]; } catch (error) {}
-      }
 
       statusBox.textContent = "Google 목록 응답을 확인하고 있습니다...";
       retryButton.disabled = true;
       retryButton.textContent = "진단 중...";
 
-      const callbackName = "revisitMobileDiagnostic_" + Date.now() + "_" +
-        Math.random().toString(36).slice(2, 8);
       const script = document.createElement("script");
       let callbackReceived = false;
-
       activeScript = script;
-      activeCallbackName = callbackName;
 
       function cleanup() {
         if (activeTimer) {
@@ -93,16 +85,13 @@
         script.onload = null;
         script.onerror = null;
         script.remove();
-        if (window[callbackName]) {
-          try { delete window[callbackName]; } catch (error) {}
-        }
         if (activeScript === script) activeScript = null;
-        if (activeCallbackName === callbackName) activeCallbackName = null;
         retryButton.disabled = false;
         retryButton.textContent = "다시 진단하기";
       }
 
-      window[callbackName] = function(result) {
+      // 휴대폰에서 주소창으로 직접 열어 성공했던 콜백 이름과 동일하게 사용
+      window.mobileListCheck = function(result) {
         callbackReceived = true;
         const count = result && Array.isArray(result.records)
           ? result.records.length
@@ -110,38 +99,41 @@
 
         if (result && result.success) {
           statusBox.textContent =
-            "진단 결과: 콜백 실행 성공\n목록 응답을 정상적으로 받았습니다.\n항목 개수: " + count + "개";
+            "진단 결과: 고정 콜백 실행 성공\\n목록 응답을 정상적으로 받았습니다.\\n항목 개수: " + count + "개";
         } else {
           statusBox.textContent =
-            "진단 결과: 콜백은 실행되었지만 서버 응답이 정상(success)이 아닙니다.\n" +
+            "진단 결과: 콜백은 실행되었지만 서버 응답이 정상이 아닙니다.\\n" +
             ((result && result.message) || "상세 오류 메시지가 없습니다.");
         }
         cleanup();
+        try { delete window.mobileListCheck; } catch (error) {}
       };
 
       script.onload = function() {
         if (callbackReceived) return;
         statusBox.textContent =
-          "진단 결과: 스크립트 파일은 로드되었지만 콜백 함수가 실행되지 않았습니다.";
+          "진단 결과: 스크립트 파일은 로드되었지만 고정 콜백이 실행되지 않았습니다.";
         cleanup();
+        try { delete window.mobileListCheck; } catch (error) {}
       };
 
       script.onerror = function() {
         statusBox.textContent =
-          "진단 결과: 스크립트 요청 실패(onerror)\n브라우저가 Google 목록 응답 스크립트를 불러오지 못했습니다.";
+          "진단 결과: 스크립트 요청 실패(onerror)\\n고정 콜백 이름으로 요청해도 브라우저가 Google 목록 응답 스크립트를 불러오지 못했습니다.";
         cleanup();
+        try { delete window.mobileListCheck; } catch (error) {}
       };
 
       activeTimer = setTimeout(function() {
         if (callbackReceived) return;
         statusBox.textContent =
-          "진단 결과: 15초 응답 시간 초과\n콜백 응답이 도착하지 않았습니다.";
+          "진단 결과: 15초 응답 시간 초과\\n콜백 응답이 도착하지 않았습니다.";
         cleanup();
+        try { delete window.mobileListCheck; } catch (error) {}
       }, 15000);
 
       script.src = SCRIPT_URL +
-        "?action=list&callback=" + encodeURIComponent(callbackName) +
-        "&_=" + Date.now();
+        "?action=list&callback=mobileListCheck&_=" + Date.now();
 
       document.head.appendChild(script);
     }
