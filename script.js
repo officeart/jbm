@@ -188,8 +188,8 @@ function sendFormData(data) {
 
     });
 
-    document.body.appendChild(iframe);
     document.body.appendChild(form);
+document.body.appendChild(iframe);
 
   });
 }
