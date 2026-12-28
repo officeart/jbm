@@ -122,6 +122,8 @@ const SCRIPT_URL =
 // =========================
 
 function sendFormData(data) {
+  console.log("① sendFormData 실행 확인", data);
+
   return new Promise(function (resolve, reject) {
 
     const iframe = document.createElement("iframe");
