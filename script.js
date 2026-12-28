@@ -129,32 +129,60 @@ document.addEventListener("DOMContentLoaded", function () {
       "revisitListCallback_" + Date.now();
 
     const script = document.createElement("script");
+    let callbackReceived = false;
 
-    window[callbackName] = function (result) {
+    const requestTimer = setTimeout(function () {
+      if (callbackReceived) return;
+
       delete window[callbackName];
       script.remove();
 
-      if (!result.success) {
+      ownerList.textContent =
+        "목록 응답 대기시간이 초과되었습니다. Google 서버 응답을 확인해 주세요.";
+    }, 15000);
+
+    window[callbackName] = function (result) {
+      callbackReceived = true;
+      clearTimeout(requestTimer);
+      delete window[callbackName];
+      script.remove();
+
+      if (!result || !result.success) {
         ownerList.textContent =
-          result.message || "목록을 불러오지 못했습니다.";
+          (result && result.message) ||
+          "서버 응답은 도착했지만 목록 데이터가 올바르지 않습니다.";
         return;
       }
 
       renderOwnerList(result.records || []);
     };
 
-    script.onerror = function () {
+    script.onload = function () {
+      if (callbackReceived) return;
+
+      clearTimeout(requestTimer);
       delete window[callbackName];
       script.remove();
 
       ownerList.textContent =
-        "목록을 불러오지 못했습니다. 연결을 확인해 주세요.";
+        "Google 서버 응답 파일은 도착했지만 목록 데이터 실행이 확인되지 않았습니다.";
+    };
+
+    script.onerror = function () {
+      clearTimeout(requestTimer);
+      delete window[callbackName];
+      script.remove();
+
+      ownerList.textContent =
+        "Google 서버 목록 요청 자체가 실패했습니다. 네트워크 또는 Google 응답 리디렉션을 확인해 주세요.";
     };
 
     script.src =
       SCRIPT_URL +
       "?action=list&callback=" +
-      callbackName;
+      callbackName +
+      "&_=" +
+      Date.now();
 
     document.body.appendChild(script);
   }
