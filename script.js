@@ -177,11 +177,15 @@ function sendFormData(data) {
 
     iframe.addEventListener("load", function () {
 
-      if (!submitted) {
-        submitted = true;
-        form.submit();
-        return;
-      }
+    if (!submitted) {
+  submitted = true;
+
+  console.log("② form 연결 상태:", form.isConnected);
+  console.log("③ iframe 연결 상태:", iframe.isConnected);
+
+  form.submit();
+  return;
+}
 
       cleanup();
       resolve({ success: true });
