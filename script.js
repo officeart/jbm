@@ -113,12 +113,89 @@ document.addEventListener("DOMContentLoaded", function () {
   // 집주인 정보 구글 스프레드시트 저장
   // =========================
 
-  const SCRIPT_URL =
+const SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbyFkDB7iLKuk2uAMfPdHnU0HXEFbjXRxjKVFm4rMW8H77QcyTwgoea2W7IMKvj5jLo50w/exec";
-   
-  // =========================
-  // 집주인 목록 불러오기
-  // =========================
+
+
+// =========================
+// HTML 폼 방식 POST 전송
+// =========================
+
+function sendFormData(data) {
+  return new Promise(function (resolve, reject) {
+
+    const iframe = document.createElement("iframe");
+
+    iframe.name =
+      "revisitPostFrame_" +
+      Date.now() +
+      "_" +
+      Math.random().toString(36).slice(2);
+
+    iframe.style.display = "none";
+
+    const form = document.createElement("form");
+
+    form.method = "POST";
+    form.action = SCRIPT_URL;
+    form.target = iframe.name;
+    form.enctype = "application/x-www-form-urlencoded";
+    form.style.display = "none";
+
+    Object.keys(data).forEach(function (key) {
+
+      const input = document.createElement("input");
+
+      input.type = "hidden";
+      input.name = key;
+
+      input.value =
+        typeof data[key] === "string"
+          ? data[key]
+          : JSON.stringify(data[key]);
+
+      form.appendChild(input);
+    });
+
+    let submitted = false;
+
+    const timeout = setTimeout(function () {
+      cleanup();
+
+      reject(
+        new Error("서버 응답 시간이 초과되었습니다.")
+      );
+    }, 30000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      iframe.remove();
+      form.remove();
+    }
+
+    iframe.addEventListener("load", function () {
+
+      if (!submitted) {
+        submitted = true;
+        form.submit();
+        return;
+      }
+
+      cleanup();
+      resolve({ success: true });
+
+    });
+
+    document.body.appendChild(iframe);
+    document.body.appendChild(form);
+
+  });
+}
+
+
+// =========================
+// 집주인 목록 불러오기
+// =========================
 
   const ownerList = document.getElementById("ownerList");
 
@@ -734,28 +811,33 @@ deleteButton.className =
   "owner-action-button owner-delete-button";
 
 deleteButton.addEventListener("click", async function () {
+
   if (!confirm("이 집주인 정보를 삭제하시겠습니까?")) {
     return;
   }
 
   deleteButton.disabled = true;
- deleteButton.textContent = "⏳";
+  deleteButton.textContent = "⏳";
 
   try {
-   await fetch(SCRIPT_URL, {
-  method: "POST",
-  mode: "no-cors",
-  headers: {
-    "Content-Type": "text/plain;charset=utf-8"
-  },
-  body: JSON.stringify(data)
-});
 
-    alert(result.message || "삭제되었습니다.");
+    const data = {
+      action: "deleteOwner",
+      rowNumber: rowNumber
+    };
+
+    await sendFormData(data);
+
+    alert("삭제 요청이 전송되었습니다.");
+
     loadOwnerList();
 
   } catch (error) {
-    alert("삭제에 실패했습니다.\n\n" + error.message);
+
+    alert(
+      "삭제 요청에 실패했습니다.\n\n" +
+      error.message
+    );
 
     deleteButton.disabled = false;
     deleteButton.textContent = "🗑️";
@@ -1872,25 +1954,11 @@ memoInput.id = "editOwnerMemo";
           photo: photoData
         };
 
-      const response = await fetch(SCRIPT_URL, {
-  method: "POST",
-  credentials: "include",
-  headers: {
-    "Content-Type": "text/plain;charset=utf-8"
-  },
-  body: JSON.stringify(data)
-});
-        const result = await response.json();
+     await sendFormData(data);
 
-        if (!result.success) {
-          throw new Error(
-            result.message || "수정에 실패했습니다."
-          );
-        }
+alert("수정 요청이 전송되었습니다.");
 
-        alert(result.message || "수정되었습니다.");
-
-        loadOwnerList();
+loadOwnerList();
 
       } catch (error) {
 
@@ -2083,27 +2151,13 @@ function openVisitEditor(visitIndex) {
         photo: ""
       };
 
-      const response = await fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify(data)
-      });
+    await sendFormData(data);
 
-      const result = await response.json();
+overlay.remove();
 
-      if (!result.success) {
-        throw new Error(
-          result.message || "방문기록 수정에 실패했습니다."
-        );
-      }
+alert("방문기록 수정 요청이 전송되었습니다.");
 
-      overlay.remove();
-
-      alert("방문기록이 수정되었습니다.");
-
-      loadOwnerList();
+loadOwnerList();
 
     } catch (error) {
 
@@ -2264,23 +2318,11 @@ if (isLastVisit) {
         photo: ""
       };
 
-      const response = await fetch(SCRIPT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify(data)
-      });
+    await sendFormData(data);
 
-      const result = await response.json();
+alert("마지막 방문기록 삭제 요청이 전송되었습니다.");
 
-      if (!result.success) {
-        throw new Error(
-          result.message || "방문기록 삭제에 실패했습니다."
-        );
-      }
-
-      alert("마지막 방문기록이 삭제되었습니다.");
+loadOwnerList();
 
       loadOwnerList();
 
@@ -2470,25 +2512,11 @@ newContentInput.placeholder =
           photo: ""
         };
 
-        const response = await fetch(SCRIPT_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: JSON.stringify(data)
-        });
+      await sendFormData(data);
 
-        const result = await response.json();
+alert("방문기록 저장 요청이 전송되었습니다.");
 
-        if (!result.success) {
-          throw new Error(
-            result.message || "방문기록 저장에 실패했습니다."
-          );
-        }
-
-        alert(result.message || "방문기록이 저장되었습니다.");
-
-        loadOwnerList();
+loadOwnerList();
 
       } catch (error) {
 
@@ -2551,25 +2579,9 @@ newContentInput.placeholder =
           memo: document.getElementById("ownerMemo").value
         };
 
-      const response = await fetch(SCRIPT_URL, {
-  method: "POST",
-  headers: {
-    "Content-Type": "text/plain;charset=utf-8"
-  },
-  body: JSON.stringify(data)
-});
+await sendFormData(data);
 
-const result = await response.json();
-
-        if (!result.success) {
-  throw new Error(
-    typeof result.message === "string"
-      ? result.message
-      : JSON.stringify(result)
-  );
-}
-
-    alert(result.message || "집주인 정보가 저장되었습니다.");
+alert("집주인 정보 저장 요청이 전송되었습니다.");
 
 this.reset();
 
