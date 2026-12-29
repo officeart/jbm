@@ -263,34 +263,26 @@ function sendFormData(data) {
       });
     }, 30000);
 
-    iframe.addEventListener("load", function () {
-
-      if (submitted) return;
-
-      submitted = true;
-
-      console.log("② POST 전송 시작");
-      console.log("③ 요청 번호:", requestId);
-
-      try {
-        form.submit();
-
-        // POST 이후 서버 저장 결과 확인
-        checkServerStatus();
-
-      } catch (error) {
-        finish({
-          success: false,
-          message: error.message
-        });
-      }
-    });
-
+      document.body.appendChild(iframe);
     document.body.appendChild(form);
-    document.body.appendChild(iframe);
 
-  });
-}
+    submitted = true;
+
+    console.log("② POST 전송 시작");
+    console.log("③ 요청 번호:", requestId);
+
+    try {
+      form.submit();
+
+      // POST 이후 서버 저장 결과 확인
+      checkServerStatus();
+
+    } catch (error) {
+      finish({
+        success: false,
+        message: error.message
+      });
+    }
 
 // =========================
 // 집주인 목록 불러오기
