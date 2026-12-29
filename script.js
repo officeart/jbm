@@ -124,6 +124,13 @@ const SCRIPT_URL =
 function sendFormData(data) {
   console.log("① sendFormData 실행 확인", data);
 
+  const displayMode =
+    window.matchMedia("(display-mode: standalone)").matches
+      ? "standalone"
+      : "browser";
+
+  alert("실행 환경: " + displayMode);
+
   return new Promise(function (resolve, reject) {
 
     const requestId =
