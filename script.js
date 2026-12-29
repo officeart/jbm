@@ -122,14 +122,7 @@ const SCRIPT_URL =
 // =========================
 
 function sendFormData(data) {
-  console.log("① sendFormData 실행 확인", data);
-
-  const displayMode =
-    window.matchMedia("(display-mode: standalone)").matches
-      ? "standalone"
-      : "browser";
-
-  alert("실행 환경: " + displayMode);
+  console.log("sendFormData 실행 확인", data);
 
   return new Promise(function (resolve, reject) {
 
@@ -139,44 +132,6 @@ function sendFormData(data) {
       "_" +
       Math.random().toString(36).slice(2);
 
-    const iframe = document.createElement("iframe");
-
-    iframe.name = "revisitPostFrame_" + requestId;
-    iframe.style.display = "none";
-
-    const form = document.createElement("form");
-
-    form.method = "POST";
-    form.action = SCRIPT_URL;
-    form.target = iframe.name;
-    form.enctype = "application/x-www-form-urlencoded";
-    form.style.display = "none";
-
-    Object.keys(data).forEach(function (key) {
-
-      const input = document.createElement("input");
-
-      input.type = "hidden";
-      input.name = key;
-
-      input.value =
-        typeof data[key] === "string"
-          ? data[key]
-          : JSON.stringify(data[key]);
-
-      form.appendChild(input);
-    });
-
-    // 서버 응답 확인용 고유 번호
-    const requestInput = document.createElement("input");
-
-    requestInput.type = "hidden";
-    requestInput.name = "requestId";
-    requestInput.value = requestId;
-
-    form.appendChild(requestInput);
-
-    let submitted = false;
     let finished = false;
     let pollTimer = null;
     let timeout = null;
@@ -184,6 +139,7 @@ function sendFormData(data) {
 
     const callbackName = "revisitStatus_" + requestId;
 
+    // 서버 저장 결과 확인
     function cleanup() {
       clearTimeout(timeout);
       clearTimeout(pollTimer);
@@ -193,9 +149,6 @@ function sendFormData(data) {
       }
 
       delete window[callbackName];
-
-      iframe.remove();
-      form.remove();
     }
 
     function finish(result) {
@@ -217,6 +170,92 @@ function sendFormData(data) {
       }
     }
 
+    function checkServerStatus() {
+      if (finished) return;
+
+      statusScript = document.createElement("script");
+
+      statusScript.src =
+        SCRIPT_URL +
+        "?action=status" +
+        "&requestId=" + encodeURIComponent(requestId) +
+        "&callback=" + encodeURIComponent(callbackName) +
+        "&_=" + Date.now();
+
+      statusScript.onerror = function () {
+        statusScript.remove();
+        statusScript = null;
+
+        pollTimer = setTimeout(
+          checkServerStatus,
+          1000
+        );
+      };
+
+      document.body.appendChild(statusScript);
+    }
+
+    window[callbackName] = function (response) {
+      if (finished) return;
+
+      if (statusScript) {
+        statusScript.remove();
+        statusScript = null;
+      }
+
+      if (response && response.done === true) {
+        finish(response.result);
+        return;
+      }
+
+      pollTimer = setTimeout(
+        checkServerStatus,
+        1000
+      );
+    };
+
+    timeout = setTimeout(function () {
+      finish({
+        success: false,
+        message:
+          "서버 저장 결과를 확인하지 못했습니다. 잠시 후 목록을 새로고침해 주세요."
+      });
+    }, 30000);
+
+    // POST 데이터 구성
+    const formData = new URLSearchParams();
+
+    Object.keys(data).forEach(function (key) {
+      formData.append(
+        key,
+        typeof data[key] === "string"
+          ? data[key]
+          : JSON.stringify(data[key])
+      );
+    });
+
+    formData.append("requestId", requestId);
+
+    // fetch 방식 POST 전송
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      body: formData
+    })
+    .then(function () {
+      console.log("POST 전송 완료:", requestId);
+
+      checkServerStatus();
+    })
+    .catch(function (error) {
+      finish({
+        success: false,
+        message: "POST 전송 실패: " + error.message
+      });
+    });
+
+  });
+}
     function checkServerStatus() {
 
       if (finished) return;
