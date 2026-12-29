@@ -270,11 +270,12 @@ function sendFormData(data) {
       });
     }, 30000);
 
+     alert("POST 준비 단계 확인");
+
     document.body.appendChild(iframe);
     document.body.appendChild(form);
 
     submitted = true;
-
     console.log("② POST 전송 시작");
 console.log("③ 요청 번호:", requestId);
 
