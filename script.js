@@ -126,14 +126,15 @@ function sendFormData(data) {
 
   return new Promise(function (resolve, reject) {
 
-    const iframe = document.createElement("iframe");
-
-    iframe.name =
-      "revisitPostFrame_" +
+    const requestId =
+      "revisit_" +
       Date.now() +
       "_" +
       Math.random().toString(36).slice(2);
 
+    const iframe = document.createElement("iframe");
+
+    iframe.name = "revisitPostFrame_" + requestId;
     iframe.style.display = "none";
 
     const form = document.createElement("form");
@@ -159,45 +160,137 @@ function sendFormData(data) {
       form.appendChild(input);
     });
 
+    // 서버 응답 확인용 고유 번호
+    const requestInput = document.createElement("input");
+
+    requestInput.type = "hidden";
+    requestInput.name = "requestId";
+    requestInput.value = requestId;
+
+    form.appendChild(requestInput);
+
     let submitted = false;
+    let finished = false;
+    let pollTimer = null;
+    let timeout = null;
+    let statusScript = null;
 
-    const timeout = setTimeout(function () {
-      cleanup();
-
-      reject(
-        new Error("서버 응답 시간이 초과되었습니다.")
-      );
-    }, 30000);
+    const callbackName = "revisitStatus_" + requestId;
 
     function cleanup() {
       clearTimeout(timeout);
+      clearTimeout(pollTimer);
+
+      if (statusScript) {
+        statusScript.remove();
+      }
+
+      delete window[callbackName];
+
       iframe.remove();
       form.remove();
     }
 
+    function finish(result) {
+      if (finished) return;
+
+      finished = true;
+      cleanup();
+
+      if (result && result.success === true) {
+        resolve(result);
+      } else {
+        reject(
+          new Error(
+            result && result.message
+              ? result.message
+              : "서버 저장에 실패했습니다."
+          )
+        );
+      }
+    }
+
+    function checkServerStatus() {
+
+      if (finished) return;
+
+      statusScript = document.createElement("script");
+
+      statusScript.src =
+        SCRIPT_URL +
+        "?action=status" +
+        "&requestId=" + encodeURIComponent(requestId) +
+        "&callback=" + encodeURIComponent(callbackName) +
+        "&_=" + Date.now();
+
+      statusScript.onerror = function () {
+        statusScript.remove();
+        statusScript = null;
+
+        pollTimer = setTimeout(
+          checkServerStatus,
+          1000
+        );
+      };
+
+      document.body.appendChild(statusScript);
+    }
+
+    window[callbackName] = function (response) {
+
+      if (finished) return;
+
+      if (statusScript) {
+        statusScript.remove();
+        statusScript = null;
+      }
+
+      if (response && response.done === true) {
+        finish(response.result);
+        return;
+      }
+
+      pollTimer = setTimeout(
+        checkServerStatus,
+        1000
+      );
+    };
+
+    timeout = setTimeout(function () {
+      finish({
+        success: false,
+        message: "서버 저장 결과를 확인하지 못했습니다. 잠시 후 목록을 새로고침해 주세요."
+      });
+    }, 30000);
+
     iframe.addEventListener("load", function () {
 
-    if (!submitted) {
-  submitted = true;
+      if (submitted) return;
 
-  console.log("② form 연결 상태:", form.isConnected);
-  console.log("③ iframe 연결 상태:", iframe.isConnected);
+      submitted = true;
 
-  form.submit();
-  return;
-}
+      console.log("② POST 전송 시작");
+      console.log("③ 요청 번호:", requestId);
 
-      cleanup();
-      resolve({ success: true });
+      try {
+        form.submit();
 
+        // POST 이후 서버 저장 결과 확인
+        checkServerStatus();
+
+      } catch (error) {
+        finish({
+          success: false,
+          message: error.message
+        });
+      }
     });
 
     document.body.appendChild(form);
-document.body.appendChild(iframe);
+    document.body.appendChild(iframe);
 
   });
 }
-
 
 // =========================
 // 집주인 목록 불러오기
