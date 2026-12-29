@@ -263,7 +263,7 @@ function sendFormData(data) {
       });
     }, 30000);
 
-      document.body.appendChild(iframe);
+    document.body.appendChild(iframe);
     document.body.appendChild(form);
 
     submitted = true;
@@ -284,6 +284,9 @@ function sendFormData(data) {
       });
     }
 
+  });
+}
+  
 // =========================
 // 집주인 목록 불러오기
 // =========================
