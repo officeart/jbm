@@ -284,8 +284,12 @@ console.log("③ 요청 번호:", requestId);
 
 alert("POST 전송 직전입니다.");
 
-    try {
+      try {
+      alert("form.submit 실행 직전");
+
       form.submit();
+
+      alert("form.submit 실행 완료");
 
       // POST 이후 서버 저장 결과 확인
       checkServerStatus();
