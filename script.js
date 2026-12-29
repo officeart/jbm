@@ -270,9 +270,12 @@ function sendFormData(data) {
       });
     }, 30000);
 
-     alert("POST 준비 단계 확인");
+    alert("POST 준비 단계 확인");
 
     document.body.appendChild(iframe);
+
+    alert("iframe 추가 완료");
+
     document.body.appendChild(form);
 
     submitted = true;
