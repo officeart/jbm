@@ -276,7 +276,9 @@ function sendFormData(data) {
     submitted = true;
 
     console.log("② POST 전송 시작");
-    console.log("③ 요청 번호:", requestId);
+console.log("③ 요청 번호:", requestId);
+
+alert("POST 전송 직전입니다.");
 
     try {
       form.submit();
